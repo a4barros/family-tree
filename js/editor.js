@@ -194,9 +194,20 @@ $('json').oninput = e => { if (load(e.target.value)) refresh({ fromJson: true })
 $('btnFit').onclick = () => Render.fit();
 
 $('btnDownload').onclick = () => {
+    $('nomeArquivo').value ||= 'arvore.json';
+    $('dlgBaixar').showModal();
+    $('nomeArquivo').select();
+};
+
+$('formBaixar').onsubmit = e => {
+    e.preventDefault();
+    $('dlgBaixar').close();
+    let nomeArq = $('nomeArquivo').value.trim().replace(/[\\/]/g, '_');
+    if (!nomeArq.toLowerCase().endsWith('.json')) nomeArq += '.json';
+    $('nomeArquivo').value = nomeArq;
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
-    a.download = 'arvore.json';
+    a.download = nomeArq;
     a.click();
     URL.revokeObjectURL(a.href);
 };
