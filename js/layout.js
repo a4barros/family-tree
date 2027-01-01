@@ -3,7 +3,9 @@
 // distância até o descendente mais distante (sem filhos = geração 0, linha de baixo).
 const Layout = {
     GAP_X: 290,
-    GAP_Y: 150,
+    GAP_Y: 200,          // distância entre a linha de baixo e a de cima
+    GAP_Y_FATOR: 0.85,   // cada linha para cima reduz o gap por este fator
+    GAP_Y_MIN: 100,
 
     compute(data) {
         const filhos = Model.childrenMap(data);
@@ -14,6 +16,13 @@ const Layout = {
         const maxGen = Math.max(0, ...Object.values(gen));
         const x = {};
         const result = [];
+
+        // y de cada geração: gaps maiores perto da linha de baixo, menores para cima
+        const alturas = [0];
+        for (let g = 1; g <= maxGen; g++) {
+            const gap = Math.max(Layout.GAP_Y_MIN, Layout.GAP_Y * Layout.GAP_Y_FATOR ** (g - 1));
+            alturas[g] = alturas[g - 1] + gap;
+        }
 
         for (let g = 0; g <= maxGen; g++) {
             const linha = data.pessoas.filter(p => gen[p.id] === g).map(p => p.id);
@@ -44,7 +53,7 @@ const Layout = {
             }
             linha.forEach((id, i) => {
                 x[id] = pos[i];
-                result.push({ id, x: pos[i], y: (maxGen - g) * Layout.GAP_Y });
+                result.push({ id, x: pos[i], y: alturas[maxGen] - alturas[g] });
             });
         }
         return result;
