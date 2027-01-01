@@ -2,7 +2,7 @@
 // Descendentes embaixo, ancestrais acima. A geração de uma pessoa é a
 // distância até o descendente mais distante (sem filhos = geração 0, linha de baixo).
 const Layout = {
-    GAP_X: 220,
+    GAP_X: 290,
     GAP_Y: 150,
 
     compute(data) {

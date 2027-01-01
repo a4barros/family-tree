@@ -35,8 +35,11 @@
                 <button id="btnRel">Novo relacionamento</button>
             </div>
 
-            <h3>JSON</h3>
-            <textarea id="json" spellcheck="false"></textarea>
+            <div class="titulo">
+                <h3>JSON</h3>
+                <button id="btnJson" title="Mostrar/ocultar JSON">^</button>
+            </div>
+            <textarea id="json" spellcheck="false" hidden></textarea>
             <div id="status"></div>
         </section>
 
@@ -56,8 +59,20 @@
         <form id="formPessoa">
             <h3 id="tituloPessoa">Nova pessoa</h3>
             <label>Nome <input id="novoNome" required></label>
-            <label>Nascimento (opcional) <input id="novoNasc" type="date"></label>
-            <label>Falecimento (opcional) <input id="novoFalec" type="date"></label>
+            <label>Nascimento (opcional) <input id="novoNasc" placeholder="DD/MM/AAAA" maxlength="10" pattern="\d{2}/\d{2}/\d{4}"></label>
+            <label>Falecimento (opcional) <input id="novoFalec" placeholder="DD/MM/AAAA" maxlength="10" pattern="\d{2}/\d{2}/\d{4}"></label>
+            <div id="blocoRel" class="bloco">
+                <label>Relação com pessoa existente (opcional)
+                    <select id="novaRelTipo">
+                        <option value="">Sem relação</option>
+                        <option value="paiDe">É pai de</option>
+                        <option value="maeDe">É mãe de</option>
+                        <option value="temPai">Tem como pai</option>
+                        <option value="temMae">Tem como mãe</option>
+                    </select>
+                </label>
+                <select id="novaRelPessoa"></select>
+            </div>
             <div class="row">
                 <button type="submit" class="primary">Salvar</button>
                 <button type="button" class="cancel">Cancelar</button>

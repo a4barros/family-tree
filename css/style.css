@@ -43,7 +43,7 @@ body {
 main { flex: 1; display: flex; min-height: 0; }
 
 .panel {
-    width: 340px;
+    width: 25%;
     padding: 1rem;
     overflow-y: auto;
     display: flex;
@@ -53,6 +53,10 @@ main { flex: 1; display: flex; min-height: 0; }
 
 .panel h3 { margin: 0.8rem 0 0; font-size: 1rem; }
 .panel h3:first-child { margin-top: 0; }
+.titulo { display: flex; justify-content: space-between; align-items: center; margin-top: 0.8rem; }
+.titulo h3 { margin: 0; }
+.titulo button { padding: 0 0.6rem; }
+[hidden] { display: none !important; }
 label { display: flex; flex-direction: column; gap: 0.2rem; color: var(--muted); }
 
 input, select, textarea, button {
@@ -78,7 +82,7 @@ li button { padding: 0 0.5rem; }
 #status.error { color: var(--error); }
 
 .divisor {
-    width: 5px;
+    width: 3px;
     background: var(--line);
     cursor: col-resize;
     flex: none;
@@ -94,6 +98,7 @@ dialog {
     width: 320px;
 }
 dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
+.bloco { display: flex; flex-direction: column; gap: 0.4rem; }
 dialog form { display: flex; flex-direction: column; gap: 0.6rem; }
 dialog h3 { margin: 0; font-size: 1rem; }
 

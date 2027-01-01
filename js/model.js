@@ -48,6 +48,24 @@ const Model = {
         return m;
     },
 
+    // "1990-01-31" -> "31/01/1990" (o JSON continua em ISO)
+    formatarData(iso) {
+        if (!iso) return '';
+        const [a, m, d] = iso.split('-');
+        return `${d}/${m}/${a}`;
+    },
+
+    // "31/01/1990" -> "1990-01-31"; vazio -> ''; lança Error se inválida
+    lerData(br) {
+        br = br.trim();
+        if (!br) return '';
+        const m = br.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+        const iso = m && `${m[3]}-${m[2]}-${m[1]}`;
+        const d = m && new Date(iso + 'T00:00:00');
+        if (!m || isNaN(d) || d.getDate() !== +m[1]) throw new Error(`Data inválida: ${br} (use DD/MM/AAAA)`);
+        return iso;
+    },
+
     // Idade em anos: até o falecimento (se houver) ou até hoje. null sem nascimento.
     idade(p) {
         if (!p.nascimento) return null;

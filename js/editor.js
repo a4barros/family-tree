@@ -35,6 +35,7 @@ function refresh({ fromJson = false, fit = false } = {}) {
     options($('selPessoa'), selected);
     options($('relOrigem'), $('relOrigem').value);
     options($('relDestino'), $('relDestino').value);
+    options($('novaRelPessoa'), $('novaRelPessoa').value);
 
     $('listRel').replaceChildren(...data.relacionamentos.map((r, i) => {
         const li = document.createElement('li');
@@ -82,7 +83,12 @@ function load(text, fit) {
     }
 }
 
-Render.init($('svg'), id => { selected = id; refresh(); });
+// `cliques` vem de event.detail: 2 indica duplo clique. Como o clique redesenha os nós, não uso o evento dblclick.
+Render.init($('svg'), (id, cliques) => {
+    selected = id;
+    refresh();
+    if (cliques === 2) $('btnEditar').click();
+});
 
 $('selPessoa').onchange = e => { selected = e.target.value; refresh(); };
 
@@ -95,11 +101,17 @@ function abrirPessoa(p) {
     editando = !!p;
     $('tituloPessoa').textContent = p ? 'Editar pessoa' : 'Nova pessoa';
     $('novoNome').value = p?.nome ?? '';
-    $('novoNasc').value = p?.nascimento ?? '';
-    $('novoFalec').value = p?.falecimento ?? '';
+    $('novoNasc').value = Model.formatarData(p?.nascimento);
+    $('novoFalec').value = Model.formatarData(p?.falecimento);
+    $('blocoRel').hidden = editando || !data.pessoas.length;
+    $('novaRelTipo').value = '';
+    $('novaRelPessoa').hidden = true;
+    if (selected) $('novaRelPessoa').value = selected;
     $('dlgPessoa').showModal();
     $('novoNome').focus();
 }
+
+$('novaRelTipo').onchange = e => { $('novaRelPessoa').hidden = !e.target.value; };
 
 $('btnNova').onclick = () => abrirPessoa(null);
 
@@ -121,10 +133,23 @@ $('formPessoa').onsubmit = e => {
             data.pessoas.push(p);
         }
         p.nome = $('novoNome').value.trim();
-        if ($('novoNasc').value) p.nascimento = $('novoNasc').value;
+        const nasc = Model.lerData($('novoNasc').value);
+        const falec = Model.lerData($('novoFalec').value);
+        if (nasc) p.nascimento = nasc;
         else delete p.nascimento;
-        if ($('novoFalec').value) p.falecimento = $('novoFalec').value;
+        if (falec) p.falecimento = falec;
         else delete p.falecimento;
+
+        const rel = $('novaRelTipo').value;
+        if (!editando && rel) {
+            const outro = $('novaRelPessoa').value;
+            const novoEhPai = rel === 'paiDe' || rel === 'maeDe';
+            data.relacionamentos.push({
+                origem: novoEhPai ? p.id : outro,
+                destino: novoEhPai ? outro : p.id,
+                tipo: rel === 'paiDe' || rel === 'temPai' ? 'pai' : 'mae',
+            });
+        }
     });
 };
 
@@ -181,6 +206,11 @@ $('fileInput').onchange = async e => {
     const file = e.target.files[0];
     if (file && load(await file.text())) refresh({ fit: true });
     e.target.value = '';
+};
+
+$('btnJson').onclick = () => {
+    $('json').hidden = !$('json').hidden;
+    $('btnJson').textContent = $('json').hidden ? 'v' : '^';
 };
 
 $('divisor').onpointerdown = e => {

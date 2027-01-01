@@ -1,6 +1,6 @@
 // Renderizador SVG: desenha pessoas e conexões, com zoom (roda) e arraste.
 const Render = {
-    W: 180,
+    W: 250,
     H: 50,
     view: { x: 0, y: 0, w: 800, h: 600 },
 
@@ -48,7 +48,7 @@ const Render = {
         const pts = Render.lastLayout || [];
         if (!pts.length) return;
         const r = Render.svg.getBoundingClientRect();
-        const pad = 40;
+        const pad = 60;
         const minX = Math.min(...pts.map(p => p.x)) - Render.W / 2 - pad;
         const maxX = Math.max(...pts.map(p => p.x)) + Render.W / 2 + pad;
         const minY = Math.min(...pts.map(p => p.y)) - Render.H / 2 - pad - 10;
@@ -59,13 +59,13 @@ const Render = {
         Render.applyView();
     },
 
-    // "1990-01-01 · 36 anos" ou, com falecimento, "1930 – 1990 · 60 anos"
+    // "01/01/1990 · 36 anos" ou, com falecimento, "1930 – 1990 · 60 anos"
     info(p) {
         if (!p.nascimento) return '';
         const idade = Model.idade(p);
         const anos = idade === null ? '' : ` · ${idade} ${idade === 1 ? 'ano' : 'anos'}`;
         if (p.falecimento) return `${p.nascimento.slice(0, 4)} – ${p.falecimento.slice(0, 4)}${anos}`;
-        return p.nascimento + anos;
+        return Model.formatarData(p.nascimento) + anos;
     },
 
     draw(data, layout, selectedId, labels = {}) {
@@ -96,7 +96,7 @@ const Render = {
             g.appendChild(el('text', { x: c.x, y: c.y + (info ? -2 : 5) }, p.nome));
             if (info) g.appendChild(el('text', { class: 'date', x: c.x, y: c.y + 16 }, info));
             if (labels[p.id]) g.appendChild(el('text', { class: 'kin', x: c.x, y: c.y - Render.H / 2 - 6 }, labels[p.id]));
-            g.addEventListener('click', () => Render.onSelect(p.id));
+            g.addEventListener('click', e => Render.onSelect(p.id, e.detail));
             Render.svg.appendChild(g);
         }
     },
