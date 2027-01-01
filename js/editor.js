@@ -183,6 +183,17 @@ $('fileInput').onchange = async e => {
     e.target.value = '';
 };
 
+$('divisor').onpointerdown = e => {
+    const divisor = e.currentTarget;
+    const panel = document.querySelector('.panel');
+    divisor.setPointerCapture(e.pointerId);
+    divisor.onpointermove = ev => {
+        const largura = ev.clientX - panel.getBoundingClientRect().left;
+        panel.style.width = Math.min(Math.max(largura, 240), window.innerWidth * 0.7) + 'px';
+    };
+    divisor.onpointerup = () => { divisor.onpointermove = divisor.onpointerup = null; };
+};
+
 function setTheme(t) {
     document.documentElement.dataset.theme = t;
     localStorage.setItem('theme', t);
