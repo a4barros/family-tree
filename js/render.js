@@ -59,6 +59,44 @@ const Render = {
         Render.applyView();
     },
 
+    // SVG autônomo (estilos embutidos, enquadrado em toda a árvore) como texto
+    exportSvg() {
+        const pts = Render.lastLayout || [];
+        if (!pts.length) return null;
+        const pad = 40;
+        const minX = Math.min(...pts.map(p => p.x)) - Render.W / 2 - pad;
+        const maxX = Math.max(...pts.map(p => p.x)) + Render.W / 2 + pad;
+        const minY = Math.min(...pts.map(p => p.y)) - Render.H / 2 - pad - 10;
+        const maxY = Math.max(...pts.map(p => p.y)) + Render.H / 2 + pad;
+        const w = maxX - minX, h = maxY - minY;
+
+        const css = getComputedStyle(document.documentElement);
+        const v = n => css.getPropertyValue(n).trim();
+        const clone = Render.svg.cloneNode(true);
+        clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+        clone.setAttribute('viewBox', `${minX} ${minY} ${w} ${h}`);
+        clone.setAttribute('width', w);
+        clone.setAttribute('height', h);
+        clone.removeAttribute('style');
+
+        const ns = 'http://www.w3.org/2000/svg';
+        const style = document.createElementNS(ns, 'style');
+        style.textContent = `
+            text { font: 15px system-ui, sans-serif; fill: ${v('--fg')}; text-anchor: middle; }
+            .node rect { fill: ${v('--surface')}; stroke: ${v('--line')}; }
+            .node.selected rect { stroke: ${v('--accent')}; stroke-width: 2; }
+            .node .date { fill: ${v('--muted')}; font-size: 12px; }
+            .node .kin { fill: ${v('--accent')}; font-size: 12px; }
+            .edge { fill: none; stroke-width: 1.5; }
+            .edge.pai { stroke: ${v('--pai')}; }
+            .edge.mae { stroke: ${v('--mae')}; }`;
+        const bg = document.createElementNS(ns, 'rect');
+        for (const [k, val] of Object.entries({ x: minX, y: minY, width: w, height: h, fill: v('--bg') })) bg.setAttribute(k, val);
+        clone.prepend(bg);
+        clone.prepend(style);
+        return new XMLSerializer().serializeToString(clone);
+    },
+
     // "01/01/1990 · 36 anos" ou, com falecimento, "1930 – 1990 · 60 anos"
     info(p) {
         if (!p.nascimento) return '';

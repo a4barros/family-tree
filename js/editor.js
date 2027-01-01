@@ -212,6 +212,16 @@ $('formBaixar').onsubmit = e => {
     URL.revokeObjectURL(a.href);
 };
 
+$('btnExportSvg').onclick = () => {
+    const svg = Render.exportSvg();
+    if (!svg) return setStatus('Nada para exportar', true);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    a.download = 'arvore.svg';
+    a.click();
+    URL.revokeObjectURL(a.href);
+};
+
 $('btnUpload').onclick = () => $('fileInput').click();
 $('fileInput').onchange = async e => {
     const file = e.target.files[0];
