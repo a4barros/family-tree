@@ -1,7 +1,7 @@
 // Renderizador SVG: desenha pessoas e conexões, com zoom (roda) e arraste.
 const Render = {
-    W: 250,
-    H: 50,
+    W: 170,
+    H: 80,
     view: { x: 0, y: 0, w: 800, h: 600 },
 
     init(svg, onSelect) {
@@ -68,6 +68,29 @@ const Render = {
         return Model.formatarData(p.nascimento) + anos;
     },
 
+    // Quebra o nome em até 2 linhas que caibam na largura (reticências se exceder)
+    quebrar(nome, largura, maxLinhas = 2) {
+        const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        Render.svg.appendChild(t);
+        const cabe = s => (t.textContent = s, t.getComputedTextLength() <= largura);
+        const linhas = [];
+        let atual = '';
+        for (const palavra of nome.split(/\s+/)) {
+            const teste = atual ? atual + ' ' + palavra : palavra;
+            if (!atual || cabe(teste)) atual = teste;
+            else { linhas.push(atual); atual = palavra; }
+        }
+        linhas.push(atual);
+        if (linhas.length > maxLinhas) {
+            let ultima = linhas.slice(maxLinhas - 1).join(' ');
+            while (ultima.length > 1 && !cabe(ultima + '…')) ultima = ultima.slice(0, -1);
+            linhas.length = maxLinhas - 1;
+            linhas.push(ultima + '…');
+        }
+        t.remove();
+        return linhas;
+    },
+
     draw(data, layout, selectedId, labels = {}) {
         Render.lastLayout = layout;
         const pos = Object.fromEntries(layout.map(p => [p.id, p]));
@@ -85,7 +108,7 @@ const Render = {
             const a = pos[r.origem], b = pos[r.destino];
             if (!a || !b) continue;
             const y1 = a.y + Render.H / 2, y2 = b.y - Render.H / 2, m = (y1 + y2) / 2;
-            Render.svg.appendChild(el('path', { class: 'edge ' + r.tipo, d: `M${a.x} ${y1} C${a.x} ${m} ${b.x} ${m} ${b.x} ${y2}` }));
+            Render.svg.appendChild(el('path', { class: 'edge ' + r.tipo, d: `M${a.x} ${y1} V${m} H${b.x} V${y2}` }));
         }
 
         for (const p of data.pessoas) {
@@ -93,8 +116,13 @@ const Render = {
             const g = el('g', { class: 'node' + (p.id === selectedId ? ' selected' : '') });
             g.appendChild(el('rect', { x: c.x - Render.W / 2, y: c.y - Render.H / 2, width: Render.W, height: Render.H, rx: 6 }));
             const info = Render.info(p);
-            g.appendChild(el('text', { x: c.x, y: c.y + (info ? -2 : 5) }, p.nome));
-            if (info) g.appendChild(el('text', { class: 'date', x: c.x, y: c.y + 16 }, info));
+            const linhas = Render.quebrar(p.nome, Render.W - 16);
+            const altura = linhas.length * 17 + (info ? 15 : 0);
+            const topo = c.y - altura / 2;
+            const nome = el('text', { x: c.x, y: topo + 13 });
+            linhas.forEach((l, i) => nome.appendChild(el('tspan', { x: c.x, dy: i ? 17 : 0 }, l)));
+            g.appendChild(nome);
+            if (info) g.appendChild(el('text', { class: 'date', x: c.x, y: topo + linhas.length * 17 + 11 }, info));
             if (labels[p.id]) g.appendChild(el('text', { class: 'kin', x: c.x, y: c.y - Render.H / 2 - 6 }, labels[p.id]));
             g.addEventListener('click', e => Render.onSelect(p.id, e.detail));
             Render.svg.appendChild(g);
