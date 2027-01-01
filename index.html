@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Árvore genealógica</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <nav class="navbar">
+        <b>Árvore genealógica</b>
+        <div class="actions">
+            <button id="btnUpload">Abrir</button>
+            <button id="btnDownload">Baixar</button>
+            <button id="btnTheme">Tema</button>
+            <input type="file" id="fileInput" accept=".json,application/json" hidden>
+        </div>
+    </nav>
+
+    <main>
+        <section class="panel">
+            <h3>Pessoa</h3>
+            <select id="selPessoa"></select>
+            <div class="row">
+                <button id="btnNova">Nova pessoa</button>
+                <button id="btnEditar">Editar selecionado</button>
+                <button id="btnRemover">Remover selecionado</button>
+            </div>
+
+            <h3>Relacionamentos</h3>
+            <ul id="listRel"></ul>
+            <div class="row">
+                <button id="btnRel">Novo relacionamento</button>
+            </div>
+
+            <h3>JSON</h3>
+            <textarea id="json" spellcheck="false"></textarea>
+            <div id="status"></div>
+        </section>
+
+        <section class="canvas">
+            <svg id="svg"></svg>
+            <div class="legend">
+                <span class="pai">Pai</span>
+                <span class="mae">Mãe</span>
+            </div>
+            <button id="btnFit" class="fit">Ajustar</button>
+        </section>
+    </main>
+
+    <dialog id="dlgPessoa">
+        <form id="formPessoa">
+            <h3 id="tituloPessoa">Nova pessoa</h3>
+            <label>Nome <input id="novoNome" required></label>
+            <label>Nascimento (opcional) <input id="novoNasc" type="date"></label>
+            <label>Falecimento (opcional) <input id="novoFalec" type="date"></label>
+            <div class="row">
+                <button type="submit" class="primary">Salvar</button>
+                <button type="button" class="cancel">Cancelar</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="dlgRel">
+        <form id="formRel">
+            <h3>Novo relacionamento</h3>
+            <label>Pai/mãe <select id="relOrigem"></select></label>
+            <label>Tipo
+                <select id="relTipo">
+                    <option value="pai">é pai de</option>
+                    <option value="mae">é mãe de</option>
+                </select>
+            </label>
+            <label>Filho(a) <select id="relDestino"></select></label>
+            <div class="row">
+                <button type="submit" class="primary">Adicionar</button>
+                <button type="button" class="cancel">Cancelar</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="dlgConfirm">
+        <form id="formConfirm">
+            <h3>Confirmar remoção</h3>
+            <p id="msgConfirm"></p>
+            <div class="row">
+                <button type="submit" class="primary">Remover</button>
+                <button type="button" class="cancel">Cancelar</button>
+            </div>
+        </form>
+    </dialog>
+
+    <script src="js/model.js"></script>
+    <script src="js/kinship.js"></script>
+    <script src="js/layout.js"></script>
+    <script src="js/render.js"></script>
+    <script src="js/editor.js"></script>
+</body>
+
+</html>

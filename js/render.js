@@ -1,0 +1,103 @@
+// Renderizador SVG: desenha pessoas e conexões, com zoom (roda) e arraste.
+const Render = {
+    W: 180,
+    H: 50,
+    view: { x: 0, y: 0, w: 800, h: 600 },
+
+    init(svg, onSelect) {
+        Render.svg = svg;
+        Render.onSelect = onSelect;
+
+        svg.addEventListener('wheel', e => {
+            e.preventDefault();
+            const f = e.deltaY > 0 ? 1.1 : 1 / 1.1;
+            const r = svg.getBoundingClientRect();
+            const v = Render.view;
+            const mx = v.x + (e.clientX - r.left) / r.width * v.w;
+            const my = v.y + (e.clientY - r.top) / r.height * v.h;
+            v.x = mx - (mx - v.x) * f;
+            v.y = my - (my - v.y) * f;
+            v.w *= f;
+            v.h *= f;
+            Render.applyView();
+        }, { passive: false });
+
+        let drag = null;
+        svg.addEventListener('pointerdown', e => {
+            if (e.target.closest('.node')) return;
+            drag = { x: e.clientX, y: e.clientY };
+            svg.setPointerCapture(e.pointerId);
+        });
+        svg.addEventListener('pointermove', e => {
+            if (!drag) return;
+            const r = svg.getBoundingClientRect();
+            Render.view.x -= (e.clientX - drag.x) * Render.view.w / r.width;
+            Render.view.y -= (e.clientY - drag.y) * Render.view.h / r.height;
+            drag = { x: e.clientX, y: e.clientY };
+            Render.applyView();
+        });
+        svg.addEventListener('pointerup', () => drag = null);
+    },
+
+    applyView() {
+        const v = Render.view;
+        Render.svg.setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${v.h}`);
+    },
+
+    fit() {
+        const pts = Render.lastLayout || [];
+        if (!pts.length) return;
+        const r = Render.svg.getBoundingClientRect();
+        const pad = 40;
+        const minX = Math.min(...pts.map(p => p.x)) - Render.W / 2 - pad;
+        const maxX = Math.max(...pts.map(p => p.x)) + Render.W / 2 + pad;
+        const minY = Math.min(...pts.map(p => p.y)) - Render.H / 2 - pad - 10;
+        const maxY = Math.max(...pts.map(p => p.y)) + Render.H / 2 + pad;
+        const escala = Math.max((maxX - minX) / r.width, (maxY - minY) / r.height);
+        const w = escala * r.width, h = escala * r.height;
+        Render.view = { x: (minX + maxX) / 2 - w / 2, y: (minY + maxY) / 2 - h / 2, w, h };
+        Render.applyView();
+    },
+
+    // "1990-01-01 · 36 anos" ou, com falecimento, "1930 – 1990 · 60 anos"
+    info(p) {
+        if (!p.nascimento) return '';
+        const idade = Model.idade(p);
+        const anos = idade === null ? '' : ` · ${idade} ${idade === 1 ? 'ano' : 'anos'}`;
+        if (p.falecimento) return `${p.nascimento.slice(0, 4)} – ${p.falecimento.slice(0, 4)}${anos}`;
+        return p.nascimento + anos;
+    },
+
+    draw(data, layout, selectedId, labels = {}) {
+        Render.lastLayout = layout;
+        const pos = Object.fromEntries(layout.map(p => [p.id, p]));
+        const ns = 'http://www.w3.org/2000/svg';
+        const el = (tag, attrs, text) => {
+            const e = document.createElementNS(ns, tag);
+            for (const k in attrs) e.setAttribute(k, attrs[k]);
+            if (text !== undefined) e.textContent = text;
+            return e;
+        };
+
+        Render.svg.replaceChildren();
+
+        for (const r of data.relacionamentos) {
+            const a = pos[r.origem], b = pos[r.destino];
+            if (!a || !b) continue;
+            const y1 = a.y + Render.H / 2, y2 = b.y - Render.H / 2, m = (y1 + y2) / 2;
+            Render.svg.appendChild(el('path', { class: 'edge ' + r.tipo, d: `M${a.x} ${y1} C${a.x} ${m} ${b.x} ${m} ${b.x} ${y2}` }));
+        }
+
+        for (const p of data.pessoas) {
+            const c = pos[p.id];
+            const g = el('g', { class: 'node' + (p.id === selectedId ? ' selected' : '') });
+            g.appendChild(el('rect', { x: c.x - Render.W / 2, y: c.y - Render.H / 2, width: Render.W, height: Render.H, rx: 6 }));
+            const info = Render.info(p);
+            g.appendChild(el('text', { x: c.x, y: c.y + (info ? -2 : 5) }, p.nome));
+            if (info) g.appendChild(el('text', { class: 'date', x: c.x, y: c.y + 16 }, info));
+            if (labels[p.id]) g.appendChild(el('text', { class: 'kin', x: c.x, y: c.y - Render.H / 2 - 6 }, labels[p.id]));
+            g.addEventListener('click', () => Render.onSelect(p.id));
+            Render.svg.appendChild(g);
+        }
+    },
+};
